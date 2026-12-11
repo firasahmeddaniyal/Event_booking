@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { UnauthorizedError, ValidationError } from '../domain/errors.js';
+import { UnauthorizedError } from '../domain/errors.js';
 import type { BookingService } from '../services/bookingService.js';
-import { parseOrThrow } from './validation.js';
+import { getRequiredParam, parseOrThrow } from './validation.js';
 
 const bookTicketsSchema = z
   .object({
@@ -22,14 +22,6 @@ const addSeatsSchema = z
   })
   .strict();
 
-function getParamId(req: Request): string {
-  const id = req.params.id;
-  if (!id || typeof id !== 'string') {
-    throw new ValidationError('Resource id parameter is required');
-  }
-  return id;
-}
-
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
@@ -37,7 +29,7 @@ export class BookingController {
     if (!req.user) {
       throw new UnauthorizedError();
     }
-    const eventId = getParamId(req);
+    const eventId = getRequiredParam(req);
     const { tickets } = parseOrThrow(bookTicketsSchema, req.body, 'Invalid booking payload');
     const booking = await this.bookingService.bookTickets({
       userId: req.user.sub,
@@ -48,7 +40,7 @@ export class BookingController {
   };
 
   addSeats = async (req: Request, res: Response): Promise<void> => {
-    const eventId = getParamId(req);
+    const eventId = getRequiredParam(req);
     const { seats } = parseOrThrow(addSeatsSchema, req.body, 'Invalid add-seats payload');
     const event = await this.bookingService.addSeats(eventId, seats);
     res.status(200).json({ event });

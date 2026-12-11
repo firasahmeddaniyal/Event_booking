@@ -1,86 +1,13 @@
-import {
-  Prisma,
-  type Booking as PrismaBooking,
-  type Event as PrismaEvent,
-  type PrismaClient,
-} from '@prisma/client';
-import { AppError, ConflictError, NotFoundError } from '../domain/errors.js';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { ConflictError, NotFoundError } from '../domain/errors.js';
 import type { BookingRepository } from '../domain/ports.js';
-import type {
-  BookingStatus,
-  BookingWithEvent,
-  EventCategory,
-  EventEntity,
-} from '../domain/types.js';
+import type { BookingWithEvent, EventEntity } from '../domain/types.js';
+import { mapBookingWithEvent, mapEvent } from './mappers.js';
+import { withSqliteRetry } from './prismaClient.js';
 
-function mapEvent(record: PrismaEvent): EventEntity {
-  return {
-    id: record.id,
-    code: record.code,
-    name: record.name,
-    venue: record.venue,
-    category: record.category as EventCategory,
-    startsAt: record.startsAt,
-    ticketPriceCents: record.ticketPriceCents,
-    totalSeats: record.totalSeats,
-    seatsAvailable: record.seatsAvailable,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-  };
-}
-
-function mapBookingWithEvent(record: PrismaBooking & { event: PrismaEvent }): BookingWithEvent {
-  return {
-    id: record.id,
-    userId: record.userId,
-    eventId: record.eventId,
-    tickets: record.tickets,
-    totalPriceCents: record.totalPriceCents,
-    bookedAt: record.bookedAt,
-    status: record.status.toLowerCase() as BookingStatus,
-    cancelledAt: record.cancelledAt,
-    event: {
-      id: record.event.id,
-      code: record.event.code,
-      name: record.event.name,
-      venue: record.event.venue,
-      category: record.event.category as EventCategory,
-      startsAt: record.event.startsAt,
-      ticketPriceCents: record.event.ticketPriceCents,
-      seatsAvailable: record.event.seatsAvailable,
-    },
-  };
-}
-
-function isTransientSqliteLockError(err: unknown): boolean {
-  if (err instanceof AppError) {
-    return false;
-  }
-  if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    return err.code === 'P2028' || err.code === 'P2034';
-  }
-  if (err instanceof Error) {
-    return /SQLITE_BUSY|database is locked|transaction/i.test(err.message);
-  }
-  return false;
-}
-
-async function withSqliteRetry<T>(fn: () => Promise<T>, maxAttempts = 8): Promise<T> {
-  let attempt = 0;
-  while (true) {
-    attempt += 1;
-    try {
-      return await fn();
-    } catch (err) {
-      if (!isTransientSqliteLockError(err) || attempt >= maxAttempts) {
-        throw err;
-      }
-      const jitterMs = 5 + Math.floor(Math.random() * 20);
-      await new Promise((resolve) => setTimeout(resolve, jitterMs));
-    }
-  }
-}
-
+/**
+ * Prisma/SQLite booking persistence using conditional updates to prevent overselling.
+ */
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 

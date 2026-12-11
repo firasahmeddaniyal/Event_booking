@@ -1,9 +1,8 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { ValidationError } from '../domain/errors.js';
 import { EVENT_CATEGORIES } from '../domain/types.js';
 import type { EventService } from '../services/eventService.js';
-import { parseOrThrow } from './validation.js';
+import { getRequiredParam, parseOrThrow } from './validation.js';
 
 const createEventSchema = z
   .object({
@@ -63,14 +62,6 @@ function parseQueryDate(raw: string, endOfDay: boolean): Date {
   return new Date(raw);
 }
 
-function getParamId(req: Request): string {
-  const id = req.params.id;
-  if (!id || typeof id !== 'string') {
-    throw new ValidationError('Event id parameter is required');
-  }
-  return id;
-}
-
 export class EventController {
   constructor(private readonly eventService: EventService) {}
 
@@ -105,7 +96,7 @@ export class EventController {
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
-    const id = getParamId(req);
+    const id = getRequiredParam(req);
     const input = parseOrThrow(updateEventSchema, req.body, 'Invalid event update payload');
     const event = await this.eventService.updateEvent(id, {
       ...input,
@@ -115,7 +106,7 @@ export class EventController {
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {
-    const id = getParamId(req);
+    const id = getRequiredParam(req);
     await this.eventService.deleteEvent(id);
     res.status(200).json({ deleted: true, id });
   };

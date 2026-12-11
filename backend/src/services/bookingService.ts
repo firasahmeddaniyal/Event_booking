@@ -9,6 +9,9 @@ export interface BookTicketsInput {
   tickets: number;
 }
 
+/**
+ * Coordinates ticket reservations, seat capacity expansions, and user booking history.
+ */
 export class BookingService {
   constructor(
     private readonly bookingRepo: BookingRepository,

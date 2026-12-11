@@ -1,4 +1,4 @@
-import { Prisma, type Event as PrismaEvent, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { ConflictError, NotFoundError } from '../domain/errors.js';
 import type {
   CreateEventInput,
@@ -7,23 +7,8 @@ import type {
   PaginatedResult,
   UpdateEventData,
 } from '../domain/ports.js';
-import type { EventCategory, EventEntity } from '../domain/types.js';
-
-function mapEvent(record: PrismaEvent): EventEntity {
-  return {
-    id: record.id,
-    code: record.code,
-    name: record.name,
-    venue: record.venue,
-    category: record.category as EventCategory,
-    startsAt: record.startsAt,
-    ticketPriceCents: record.ticketPriceCents,
-    totalSeats: record.totalSeats,
-    seatsAvailable: record.seatsAvailable,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-  };
-}
+import type { EventEntity } from '../domain/types.js';
+import { mapEvent } from './mappers.js';
 
 export class PrismaEventRepository implements EventRepository {
   constructor(private readonly prisma: PrismaClient) {}

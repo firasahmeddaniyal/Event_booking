@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import type { z } from 'zod';
 import { ValidationError } from '../domain/errors.js';
 
@@ -14,4 +15,15 @@ export function parseOrThrow<T>(
     throw new ValidationError(message, parsed.error.flatten());
   }
   return parsed.data;
+}
+
+/**
+ * Extracts a required route parameter and raises ValidationError if missing.
+ */
+export function getRequiredParam(req: Request, name = 'id'): string {
+  const value = req.params[name];
+  if (!value || typeof value !== 'string') {
+    throw new ValidationError(`Route parameter "${name}" is required`);
+  }
+  return value;
 }
