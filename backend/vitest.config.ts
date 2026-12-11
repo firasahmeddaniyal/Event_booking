@@ -11,7 +11,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'lcov'],
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/**/*.d.ts'],
+      exclude: ['src/server.ts', 'src/domain/ports.ts', 'src/types/**', 'src/**/*.d.ts'],
       thresholds: {
         lines: 90,
         functions: 90,
