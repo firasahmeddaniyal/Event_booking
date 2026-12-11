@@ -1,15 +1,89 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminRoute, GuestOnlyRoute, ProtectedRoute } from './components/auth/RouteGuards';
+import { AppShell } from './components/layout/AppShell';
+import { AppErrorBoundary } from './components/layout/ErrorBoundary';
+import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import { AdminPage } from './pages/AdminPage';
+import { AuthPage } from './pages/AuthPage';
+import { BookingsPage } from './pages/BookingsPage';
+import { DiscoverPage } from './pages/DiscoverPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 15_000,
+    },
+  },
+});
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/auth"
+        element={
+          <GuestOnlyRoute>
+            <AuthPage />
+          </GuestOnlyRoute>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <DiscoverPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bookings"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <BookingsPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AppShell>
+              <AdminPage />
+            </AppShell>
+          </AdminRoute>
+        }
+      />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
 export function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-container items-center justify-center px-6">
-      <div className="rounded-sheet border border-border bg-surface p-10 text-center shadow-card">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">EventPass</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
-          Event Ticket Booking System
-        </h1>
-        <p className="mt-2 text-sm text-ink-secondary">
-          Workspace scaffold initialized. Full interface arrives in Phase 2.
-        </p>
-      </div>
-    </main>
+    <AppErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <ToastProvider>
+              <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <AuthProvider>
+                  <AppRoutes />
+                </AuthProvider>
+              </BrowserRouter>
+            </ToastProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </MotionConfig>
+    </AppErrorBoundary>
   );
 }
