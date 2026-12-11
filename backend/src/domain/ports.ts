@@ -76,6 +76,11 @@ export interface BookingRepository {
     tickets: number;
     now: Date;
   }): Promise<BookingWithEvent>;
+  cancelBookingAtomic(params: {
+    bookingId: string;
+    userId: string;
+    now: Date;
+  }): Promise<BookingWithEvent>;
   addSeatsAtomic(eventId: string, seats: number): Promise<EventEntity>;
   findByUserId(userId: string): Promise<BookingWithEvent[]>;
 }

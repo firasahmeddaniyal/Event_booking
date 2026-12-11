@@ -1,12 +1,15 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { ConflictError, NotFoundError } from '../domain/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../domain/errors.js';
 import type { BookingRepository } from '../domain/ports.js';
 import type { BookingWithEvent, EventEntity } from '../domain/types.js';
 import { mapBookingWithEvent, mapEvent } from './mappers.js';
 import { withSqliteRetry } from './prismaClient.js';
 
+const TX_OPTIONS = { maxWait: 15_000, timeout: 15_000 } as const;
+
 /**
- * Prisma/SQLite booking persistence using conditional updates to prevent overselling.
+ * Prisma/SQLite booking persistence using conditional updates to prevent overselling
+ * and double-cancellations under concurrent load.
  */
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -62,7 +65,60 @@ export class PrismaBookingRepository implements BookingRepository {
         });
 
         return mapBookingWithEvent(created);
-      }),
+      }, TX_OPTIONS),
+    );
+  }
+
+  async cancelBookingAtomic(params: {
+    bookingId: string;
+    userId: string;
+    now: Date;
+  }): Promise<BookingWithEvent> {
+    return withSqliteRetry(() =>
+      this.prisma.$transaction(async (tx) => {
+        // Atomic conditional status transition prevents double-cancellation and double seat restoration.
+        const updated = await tx.booking.updateMany({
+          where: {
+            id: params.bookingId,
+            userId: params.userId,
+            status: 'CONFIRMED',
+          },
+          data: {
+            status: 'CANCELLED',
+            cancelledAt: params.now,
+          },
+        });
+
+        if (updated.count === 0) {
+          const existing = await tx.booking.findUnique({
+            where: { id: params.bookingId },
+          });
+          if (!existing) {
+            throw new NotFoundError('Booking not found');
+          }
+          if (existing.userId !== params.userId) {
+            throw new ForbiddenError('You can only cancel your own bookings');
+          }
+          throw new ConflictError('Booking is already cancelled');
+        }
+
+        const booking = await tx.booking.findUniqueOrThrow({
+          where: { id: params.bookingId },
+          include: { event: true },
+        });
+
+        if (booking.event.startsAt.getTime() <= params.now.getTime()) {
+          // Throwing inside $transaction rolls back the status update cleanly.
+          throw new ConflictError('Cannot cancel booking after event has started');
+        }
+
+        const updatedEvent = await tx.event.update({
+          where: { id: booking.eventId },
+          data: { seatsAvailable: { increment: booking.tickets } },
+        });
+
+        return mapBookingWithEvent({ ...booking, event: updatedEvent });
+      }, TX_OPTIONS),
     );
   }
 

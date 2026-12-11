@@ -53,4 +53,13 @@ export class BookingController {
     const bookings = await this.bookingService.getMyBookings(req.user.sub);
     res.status(200).json({ bookings });
   };
+
+  cancel = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    const bookingId = getRequiredParam(req);
+    const booking = await this.bookingService.cancelBooking(req.user.sub, bookingId);
+    res.status(200).json({ booking });
+  };
 }

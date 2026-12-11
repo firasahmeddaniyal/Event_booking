@@ -1,16 +1,11 @@
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/repositories/prismaClient.js';
 
 let testPrisma: PrismaClient | null = null;
 
 export function getTestPrisma(): PrismaClient {
   if (!testPrisma) {
-    testPrisma = new PrismaClient({
-      datasources: {
-        db: {
-          url: process.env.DATABASE_URL ?? 'file:./test.db',
-        },
-      },
-    });
+    testPrisma = createPrismaClient(process.env.DATABASE_URL ?? 'file:./test.db');
   }
   return testPrisma;
 }

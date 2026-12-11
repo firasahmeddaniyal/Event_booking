@@ -31,6 +31,14 @@ export class BookingService {
     });
   }
 
+  async cancelBooking(userId: string, bookingId: string): Promise<BookingWithEvent> {
+    return this.bookingRepo.cancelBookingAtomic({
+      bookingId,
+      userId,
+      now: this.clock.now(),
+    });
+  }
+
   async addSeats(eventId: string, seats: number): Promise<EventEntity> {
     if (!Number.isInteger(seats) || seats < 1) {
       throw new ValidationError('Added seats must be a positive whole number');

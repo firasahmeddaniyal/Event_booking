@@ -1,12 +1,25 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { AppError } from '../domain/errors.js';
 
+/**
+ * Appends SQLite connection_limit=1 to file: URLs when omitted so Prisma serializes
+ * write transactions cleanly in-process without SQLite pool lock timeouts (P1008).
+ */
+export function normalizeSqliteUrl(databaseUrl: string): string {
+  if (!databaseUrl.startsWith('file:') || databaseUrl.includes('connection_limit=')) {
+    return databaseUrl;
+  }
+  const separator = databaseUrl.includes('?') ? '&' : '?';
+  return `${databaseUrl}${separator}connection_limit=1&socket_timeout=15`;
+}
+
 export function createPrismaClient(databaseUrl?: string): PrismaClient {
+  const rawUrl = databaseUrl ?? process.env.DATABASE_URL;
   return new PrismaClient(
-    databaseUrl
+    rawUrl
       ? {
           datasources: {
-            db: { url: databaseUrl },
+            db: { url: normalizeSqliteUrl(rawUrl) },
           },
         }
       : undefined,
@@ -27,10 +40,10 @@ function isTransientSqliteLockError(err: unknown): boolean {
     return false;
   }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    return err.code === 'P2028' || err.code === 'P2034';
+    return err.code === 'P1008' || err.code === 'P2028' || err.code === 'P2034';
   }
   if (err instanceof Error) {
-    return /SQLITE_BUSY|database is locked|transaction/i.test(err.message);
+    return /SQLITE_BUSY|database is locked|Socket timeout|transaction/i.test(err.message);
   }
   return false;
 }
@@ -38,7 +51,7 @@ function isTransientSqliteLockError(err: unknown): boolean {
 /**
  * Retries transient SQLite write-lock contention errors without swallowing domain errors.
  */
-export async function withSqliteRetry<T>(fn: () => Promise<T>, maxAttempts = 8): Promise<T> {
+export async function withSqliteRetry<T>(fn: () => Promise<T>, maxAttempts = 25): Promise<T> {
   let attempt = 0;
   while (true) {
     attempt += 1;
