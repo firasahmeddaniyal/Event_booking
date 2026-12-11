@@ -1,6 +1,6 @@
 import { ConflictError, UnauthorizedError } from '../domain/errors.js';
 import type { PasswordHasher, TokenService, UserRepository } from '../domain/ports.js';
-import { toPublicUser, type PublicUser } from '../domain/types.js';
+import { toPublicUser, type PublicUser, type UserEntity } from '../domain/types.js';
 
 export interface RegisterInput {
   name: string;
@@ -18,6 +18,9 @@ export interface AuthResult {
   user: PublicUser;
 }
 
+/**
+ * Handles user registration, credential verification, and JWT issuance.
+ */
 export class AuthService {
   constructor(
     private readonly userRepo: UserRepository,
@@ -25,6 +28,9 @@ export class AuthService {
     private readonly tokenService: TokenService,
   ) {}
 
+  /**
+   * Registers a new standard USER account; self-assigned roles are never permitted.
+   */
   async register(input: RegisterInput): Promise<AuthResult> {
     const email = input.email.trim().toLowerCase();
     const name = input.name.trim();
@@ -42,15 +48,12 @@ export class AuthService {
       role: 'USER',
     });
 
-    const token = this.tokenService.sign({
-      sub: created.id,
-      email: created.email,
-      role: created.role,
-    });
-
-    return { token, user: toPublicUser(created) };
+    return this.issueAuthResult(created);
   }
 
+  /**
+   * Verifies email and password and issues an access token.
+   */
   async login(input: LoginInput): Promise<AuthResult> {
     const email = input.email.trim().toLowerCase();
     const user = await this.userRepo.findByEmail(email);
@@ -63,20 +66,26 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const token = this.tokenService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return { token, user: toPublicUser(user) };
+    return this.issueAuthResult(user);
   }
 
+  /**
+   * Returns the sanitized profile for an authenticated user ID.
+   */
   async getCurrentUser(userId: string): Promise<PublicUser> {
     const user = await this.userRepo.findById(userId);
     if (!user) {
       throw new UnauthorizedError('Authenticated user no longer exists');
     }
     return toPublicUser(user);
+  }
+
+  private issueAuthResult(user: UserEntity): AuthResult {
+    const token = this.tokenService.sign({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    return { token, user: toPublicUser(user) };
   }
 }

@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { UnauthorizedError, ValidationError } from '../domain/errors.js';
+import { UnauthorizedError } from '../domain/errors.js';
 import type { AuthService } from '../services/authService.js';
+import { parseOrThrow } from './validation.js';
 
 const registerSchema = z
   .object({
@@ -22,22 +23,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   register = async (req: Request, res: Response): Promise<void> => {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      throw new ValidationError('Invalid registration payload', parsed.error.flatten());
-    }
-
-    const result = await this.authService.register(parsed.data);
+    const input = parseOrThrow(registerSchema, req.body, 'Invalid registration payload');
+    const result = await this.authService.register(input);
     res.status(201).json(result);
   };
 
   login = async (req: Request, res: Response): Promise<void> => {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      throw new ValidationError('Invalid login payload', parsed.error.flatten());
-    }
-
-    const result = await this.authService.login(parsed.data);
+    const input = parseOrThrow(loginSchema, req.body, 'Invalid login payload');
+    const result = await this.authService.login(input);
     res.status(200).json(result);
   };
 
