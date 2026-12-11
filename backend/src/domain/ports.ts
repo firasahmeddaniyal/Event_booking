@@ -1,4 +1,4 @@
-import type { EventCategory, EventEntity, Role, UserEntity } from './types.js';
+import type { BookingWithEvent, EventCategory, EventEntity, Role, UserEntity } from './types.js';
 
 export interface CreateUserInput {
   email: string;
@@ -67,6 +67,17 @@ export interface EventRepository {
   update(id: string, data: UpdateEventData): Promise<EventEntity>;
   delete(id: string): Promise<void>;
   searchUpcoming(query: EventSearchQuery): Promise<PaginatedResult<EventEntity>>;
+}
+
+export interface BookingRepository {
+  bookTicketsAtomic(params: {
+    userId: string;
+    eventId: string;
+    tickets: number;
+    now: Date;
+  }): Promise<BookingWithEvent>;
+  addSeatsAtomic(eventId: string, seats: number): Promise<EventEntity>;
+  findByUserId(userId: string): Promise<BookingWithEvent[]>;
 }
 
 export interface PasswordHasher {
