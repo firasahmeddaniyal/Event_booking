@@ -34,6 +34,30 @@ export interface UpdateEventData {
   seatsAvailable?: number;
 }
 
+export interface EventSearchQuery {
+  now: Date;
+  q?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  priceMin?: number;
+  priceMax?: number;
+  page: number;
+  limit: number;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
 export interface EventRepository {
   findById(id: string): Promise<EventEntity | null>;
   findByCode(code: string): Promise<EventEntity | null>;
@@ -42,6 +66,7 @@ export interface EventRepository {
   countConfirmedBookings(eventId: string): Promise<number>;
   update(id: string, data: UpdateEventData): Promise<EventEntity>;
   delete(id: string): Promise<void>;
+  searchUpcoming(query: EventSearchQuery): Promise<PaginatedResult<EventEntity>>;
 }
 
 export interface PasswordHasher {

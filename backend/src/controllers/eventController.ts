@@ -33,6 +33,24 @@ const updateEventSchema = z
   })
   .strict();
 
+const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+});
+
+const isoOrDateString = z
+  .string()
+  .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid date string');
+
+const searchQuerySchema = paginationSchema.extend({
+  q: z.string().trim().max(140).optional(),
+  category: z.enum(EVENT_CATEGORIES).optional(),
+  dateFrom: isoOrDateString.optional(),
+  dateTo: isoOrDateString.optional(),
+  priceMin: z.coerce.number().int().min(0).optional(),
+  priceMax: z.coerce.number().int().min(0).optional(),
+});
+
 function getParamId(req: Request): string {
   const id = req.params.id;
   if (!id || typeof id !== 'string') {
@@ -43,6 +61,27 @@ function getParamId(req: Request): string {
 
 export class EventController {
   constructor(private readonly eventService: EventService) {}
+
+  list = async (req: Request, res: Response): Promise<void> => {
+    const { page, limit } = parseOrThrow(paginationSchema, req.query, 'Invalid pagination query');
+    const result = await this.eventService.listUpcoming({ page, limit });
+    res.status(200).json({ events: result.items, meta: result.meta });
+  };
+
+  search = async (req: Request, res: Response): Promise<void> => {
+    const query = parseOrThrow(searchQuerySchema, req.query, 'Invalid search query parameters');
+    const result = await this.eventService.searchUpcoming({
+      q: query.q,
+      category: query.category,
+      dateFrom: query.dateFrom ? new Date(query.dateFrom) : undefined,
+      dateTo: query.dateTo ? new Date(query.dateTo) : undefined,
+      priceMin: query.priceMin,
+      priceMax: query.priceMax,
+      page: query.page,
+      limit: query.limit,
+    });
+    res.status(200).json({ events: result.items, meta: result.meta });
+  };
 
   create = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(createEventSchema, req.body, 'Invalid event creation payload');

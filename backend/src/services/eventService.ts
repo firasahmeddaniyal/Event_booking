@@ -1,6 +1,11 @@
 import type { Clock } from '../domain/clock.js';
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js';
-import type { CreateEventInput, EventRepository, UpdateEventData } from '../domain/ports.js';
+import type {
+  CreateEventInput,
+  EventRepository,
+  PaginatedResult,
+  UpdateEventData,
+} from '../domain/ports.js';
 import type { EventCategory, EventEntity } from '../domain/types.js';
 
 export interface UpdateEventInput {
@@ -14,6 +19,17 @@ export interface UpdateEventInput {
   seatsAvailable?: number;
 }
 
+export interface SearchEventsInput {
+  q?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  priceMin?: number;
+  priceMax?: number;
+  page: number;
+  limit: number;
+}
+
 /**
  * Normalizes event codes by trimming whitespace and uppercasing so case variants collide.
  */
@@ -22,8 +38,7 @@ export function normalizeEventCode(code: string): string {
 }
 
 /**
- * Manages administrative event lifecycle rules including unique normalized codes,
- * future-date enforcement, capacity floor protection, and safe deletion.
+ * Manages event lifecycle, unique normalized codes, capacity guards, and upcoming event discovery.
  */
 export class EventService {
   constructor(
@@ -48,6 +63,43 @@ export class EventService {
       startsAt: input.startsAt,
       ticketPriceCents: input.ticketPriceCents,
       seatsAvailable: input.seatsAvailable,
+    });
+  }
+
+  async listUpcoming(pagination: {
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResult<EventEntity>> {
+    return this.eventRepo.searchUpcoming({
+      now: this.clock.now(),
+      page: pagination.page,
+      limit: pagination.limit,
+    });
+  }
+
+  async searchUpcoming(input: SearchEventsInput): Promise<PaginatedResult<EventEntity>> {
+    if (
+      input.priceMin !== undefined &&
+      input.priceMax !== undefined &&
+      input.priceMin > input.priceMax
+    ) {
+      throw new ValidationError('priceMin cannot exceed priceMax');
+    }
+
+    if (input.dateFrom && input.dateTo && input.dateFrom.getTime() > input.dateTo.getTime()) {
+      throw new ValidationError('dateFrom cannot be after dateTo');
+    }
+
+    return this.eventRepo.searchUpcoming({
+      now: this.clock.now(),
+      q: input.q?.trim() || undefined,
+      category: input.category,
+      dateFrom: input.dateFrom,
+      dateTo: input.dateTo,
+      priceMin: input.priceMin,
+      priceMax: input.priceMax,
+      page: input.page,
+      limit: input.limit,
     });
   }
 
