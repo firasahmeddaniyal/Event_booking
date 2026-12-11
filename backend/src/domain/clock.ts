@@ -1,13 +1,22 @@
+/**
+ * Abstraction over wall-clock time so time-sensitive business rules can be tested deterministically.
+ */
 export interface Clock {
   now(): Date;
 }
 
+/**
+ * Production clock backed by the host system clock.
+ */
 export class SystemClock implements Clock {
   now(): Date {
     return new Date();
   }
 }
 
+/**
+ * Controllable clock for unit and integration tests.
+ */
 export class FakeClock implements Clock {
   private current: Date;
 
