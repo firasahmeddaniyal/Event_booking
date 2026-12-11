@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictError, NotFoundError } from '../../src/domain/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../src/domain/errors.js';
 import type {
   BookingRepository,
   CreateEventInput,
@@ -227,6 +227,48 @@ export class FakeBookingRepository implements BookingRepository {
           },
         };
       });
+  }
+
+  async cancelBookingAtomic(params: {
+    bookingId: string;
+    userId: string;
+    now: Date;
+  }): Promise<BookingWithEvent> {
+    const booking = this.bookings.find((b) => b.id === params.bookingId);
+    if (!booking) {
+      throw new NotFoundError('Booking not found');
+    }
+    if (booking.userId !== params.userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
+    }
+    if (booking.status !== 'confirmed') {
+      throw new ConflictError('Booking is already cancelled');
+    }
+    const event = this.eventRepo.events.find((e) => e.id === booking.eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    if (event.startsAt.getTime() <= params.now.getTime()) {
+      throw new ConflictError('Cannot cancel booking after event has started');
+    }
+
+    booking.status = 'cancelled';
+    booking.cancelledAt = new Date(params.now.getTime());
+    event.seatsAvailable += booking.tickets;
+
+    return {
+      ...booking,
+      event: {
+        id: event.id,
+        code: event.code,
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        startsAt: event.startsAt,
+        ticketPriceCents: event.ticketPriceCents,
+        seatsAvailable: event.seatsAvailable,
+      },
+    };
   }
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FakeClock } from '../../src/domain/clock.js';
-import { ConflictError, NotFoundError, ValidationError } from '../../src/domain/errors.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../src/domain/errors.js';
 import { BookingService } from '../../src/services/bookingService.js';
 import { FakeBookingRepository, FakeEventRepository } from '../helpers/fakes.js';
 
@@ -109,5 +114,50 @@ describe('BookingService (unit)', () => {
     await expect(service.addSeats(event.id, -5)).rejects.toBeInstanceOf(ValidationError);
     await expect(service.addSeats(event.id, 2.5)).rejects.toBeInstanceOf(ValidationError);
     await expect(service.addSeats('missing-id', 5)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('cancels owner booking before start, restores seats, and rejects non-owner, double-cancel, or past cancel', async () => {
+    const { service, eventRepo, clock } = makeBookingSetup('2026-06-01T12:00:00.000Z');
+    const event = await eventRepo.create({
+      code: 'CAN-1',
+      name: 'Cancellable Gala',
+      venue: 'Opera',
+      category: 'concert',
+      startsAt: new Date('2026-06-05T19:00:00.000Z'),
+      ticketPriceCents: 4000,
+      seatsAvailable: 10,
+    });
+
+    const booking1 = await service.bookTickets({
+      userId: 'owner-1',
+      eventId: event.id,
+      tickets: 4,
+    });
+    expect((await eventRepo.findById(event.id))?.seatsAvailable).toBe(6);
+
+    await expect(service.cancelBooking('other-user', booking1.id)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+
+    const cancelled = await service.cancelBooking('owner-1', booking1.id);
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.cancelledAt?.toISOString()).toBe('2026-06-01T12:00:00.000Z');
+    expect((await eventRepo.findById(event.id))?.seatsAvailable).toBe(10);
+
+    await expect(service.cancelBooking('owner-1', booking1.id)).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+
+    const booking2 = await service.bookTickets({
+      userId: 'owner-1',
+      eventId: event.id,
+      tickets: 2,
+    });
+    clock.setNow(new Date('2026-06-05T19:00:00.000Z'));
+
+    await expect(service.cancelBooking('owner-1', booking2.id)).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+    expect((await eventRepo.findById(event.id))?.seatsAvailable).toBe(8);
   });
 });
