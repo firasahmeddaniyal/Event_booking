@@ -165,4 +165,46 @@ describe('EventService CRUD (unit)', () => {
     await service.deleteEvent(event.id);
     await expect(service.deleteEvent(event.id)).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it('lists and searches upcoming events sorted by date and rejects inverted ranges', async () => {
+    const { service, clock } = makeEventService('2026-06-01T12:00:00.000Z');
+
+    await service.createEvent({
+      code: 'LATER',
+      name: 'Later Show',
+      venue: 'Grand Hall',
+      category: 'concert',
+      startsAt: new Date('2026-06-20T18:00:00.000Z'),
+      ticketPriceCents: 6000,
+      seatsAvailable: 100,
+    });
+    await service.createEvent({
+      code: 'SOONER',
+      name: 'Sooner Show',
+      venue: 'Small Club',
+      category: 'concert',
+      startsAt: new Date('2026-06-05T18:00:00.000Z'),
+      ticketPriceCents: 3000,
+      seatsAvailable: 40,
+    });
+
+    // Advance clock past SOONER so only LATER remains upcoming
+    clock.setNow(new Date('2026-06-06T00:00:00.000Z'));
+
+    const listed = await service.listUpcoming({ page: 1, limit: 10 });
+    expect(listed.items.map((e) => e.code)).toEqual(['LATER']);
+
+    await expect(
+      service.searchUpcoming({ page: 1, limit: 10, priceMin: 5000, priceMax: 1000 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    await expect(
+      service.searchUpcoming({
+        page: 1,
+        limit: 10,
+        dateFrom: new Date('2026-07-01T00:00:00.000Z'),
+        dateTo: new Date('2026-06-01T00:00:00.000Z'),
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
 });

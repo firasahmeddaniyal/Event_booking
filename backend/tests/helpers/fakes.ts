@@ -3,6 +3,8 @@ import type {
   CreateEventInput,
   CreateUserInput,
   EventRepository,
+  EventSearchQuery,
+  PaginatedResult,
   PasswordHasher,
   TokenPayload,
   TokenService,
@@ -107,6 +109,34 @@ export class FakeEventRepository implements EventRepository {
 
   async delete(id: string): Promise<void> {
     this.events = this.events.filter((e) => e.id !== id);
+  }
+
+  async searchUpcoming(query: EventSearchQuery): Promise<PaginatedResult<EventEntity>> {
+    const filtered = this.events
+      .filter((e) => e.startsAt.getTime() > query.now.getTime())
+      .filter((e) => {
+        if (query.q) {
+          const needle = query.q.toLowerCase();
+          if (!e.name.toLowerCase().includes(needle) && !e.venue.toLowerCase().includes(needle)) {
+            return false;
+          }
+        }
+        if (query.category && e.category !== query.category) return false;
+        if (query.dateFrom && e.startsAt.getTime() < query.dateFrom.getTime()) return false;
+        if (query.dateTo && e.startsAt.getTime() > query.dateTo.getTime()) return false;
+        if (query.priceMin !== undefined && e.ticketPriceCents < query.priceMin) return false;
+        if (query.priceMax !== undefined && e.ticketPriceCents > query.priceMax) return false;
+        return true;
+      })
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+
+    const total = filtered.length;
+    const totalPages = total === 0 ? 0 : Math.ceil(total / query.limit);
+    const start = (query.page - 1) * query.limit;
+    return {
+      items: filtered.slice(start, start + query.limit),
+      meta: { page: query.page, limit: query.limit, total, totalPages },
+    };
   }
 }
 
