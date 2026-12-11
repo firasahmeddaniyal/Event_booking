@@ -35,18 +35,7 @@ export class PrismaBookingRepository implements BookingRepository {
         });
 
         if (updated.count === 0) {
-          const event = await tx.event.findUnique({ where: { id: params.eventId } });
-          if (!event) {
-            throw new NotFoundError('Event not found');
-          }
-          if (event.startsAt.getTime() <= params.now.getTime()) {
-            throw new ConflictError('Cannot book tickets for an event that has already started');
-          }
-          throw new ConflictError(
-            event.seatsAvailable === 0
-              ? 'Event is sold out'
-              : `Only ${event.seatsAvailable} seats available`,
-          );
+          throw await this.classifyBookFailure(tx, params.eventId, params.now);
         }
 
         const event = await tx.event.findUniqueOrThrow({ where: { id: params.eventId } });
@@ -90,16 +79,7 @@ export class PrismaBookingRepository implements BookingRepository {
         });
 
         if (updated.count === 0) {
-          const existing = await tx.booking.findUnique({
-            where: { id: params.bookingId },
-          });
-          if (!existing) {
-            throw new NotFoundError('Booking not found');
-          }
-          if (existing.userId !== params.userId) {
-            throw new ForbiddenError('You can only cancel your own bookings');
-          }
-          throw new ConflictError('Booking is already cancelled');
+          throw await this.classifyCancelFailure(tx, params.bookingId, params.userId);
         }
 
         const booking = await tx.booking.findUniqueOrThrow({
@@ -149,5 +129,39 @@ export class PrismaBookingRepository implements BookingRepository {
       orderBy: { bookedAt: 'desc' },
     });
     return records.map(mapBookingWithEvent);
+  }
+
+  private async classifyBookFailure(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    now: Date,
+  ): Promise<Error> {
+    const event = await tx.event.findUnique({ where: { id: eventId } });
+    if (!event) {
+      return new NotFoundError('Event not found');
+    }
+    if (event.startsAt.getTime() <= now.getTime()) {
+      return new ConflictError('Cannot book tickets for an event that has already started');
+    }
+    return new ConflictError(
+      event.seatsAvailable === 0
+        ? 'Event is sold out'
+        : `Only ${event.seatsAvailable} seats available`,
+    );
+  }
+
+  private async classifyCancelFailure(
+    tx: Prisma.TransactionClient,
+    bookingId: string,
+    userId: string,
+  ): Promise<Error> {
+    const existing = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (!existing) {
+      return new NotFoundError('Booking not found');
+    }
+    if (existing.userId !== userId) {
+      return new ForbiddenError('You can only cancel your own bookings');
+    }
+    return new ConflictError('Booking is already cancelled');
   }
 }
