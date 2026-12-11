@@ -191,6 +191,12 @@ describe('Bookings, add-seats & my-bookings routes (integration)', () => {
       seatsAvailable: 22,
       totalSeats: 22,
     });
+
+    const missing = await request(app)
+      .post('/api/events/00000000-0000-0000-0000-000000000000/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 5 });
+    expect(missing.status).toBe(404);
   });
 
   it('GET /api/bookings/me returns only bookings belonging to the authenticated user', async () => {
