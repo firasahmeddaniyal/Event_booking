@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  CreateEventInput,
   CreateUserInput,
+  EventRepository,
   PasswordHasher,
   TokenPayload,
   TokenService,
+  UpdateEventData,
   UserRepository,
 } from '../../src/domain/ports.js';
-import type { UserEntity } from '../../src/domain/types.js';
+import type { EventEntity, UserEntity } from '../../src/domain/types.js';
 
 export class FakeUserRepository implements UserRepository {
   public users: UserEntity[] = [];
@@ -32,6 +35,78 @@ export class FakeUserRepository implements UserRepository {
     };
     this.users.push(user);
     return user;
+  }
+}
+
+export class FakeEventRepository implements EventRepository {
+  public events: EventEntity[] = [];
+  private soldSeatsMap = new Map<string, number>();
+  private confirmedCountMap = new Map<string, number>();
+
+  setSoldSeatsForTest(eventId: string, sold: number): void {
+    this.soldSeatsMap.set(eventId, sold);
+    const ev = this.events.find((e) => e.id === eventId);
+    if (ev) {
+      ev.seatsAvailable = ev.totalSeats - sold;
+    }
+  }
+
+  setConfirmedBookingCountForTest(eventId: string, count: number): void {
+    this.confirmedCountMap.set(eventId, count);
+  }
+
+  async findById(id: string): Promise<EventEntity | null> {
+    return this.events.find((e) => e.id === id) ?? null;
+  }
+
+  async findByCode(code: string): Promise<EventEntity | null> {
+    return this.events.find((e) => e.code === code) ?? null;
+  }
+
+  async create(data: CreateEventInput): Promise<EventEntity> {
+    const now = new Date();
+    const event: EventEntity = {
+      id: randomUUID(),
+      code: data.code,
+      name: data.name,
+      venue: data.venue,
+      category: data.category,
+      startsAt: data.startsAt,
+      ticketPriceCents: data.ticketPriceCents,
+      totalSeats: data.seatsAvailable,
+      seatsAvailable: data.seatsAvailable,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.events.push(event);
+    return event;
+  }
+
+  async getConfirmedSoldSeats(eventId: string): Promise<number> {
+    return this.soldSeatsMap.get(eventId) ?? 0;
+  }
+
+  async countConfirmedBookings(eventId: string): Promise<number> {
+    return this.confirmedCountMap.get(eventId) ?? 0;
+  }
+
+  async update(id: string, data: UpdateEventData): Promise<EventEntity> {
+    const idx = this.events.findIndex((e) => e.id === id);
+    if (idx === -1) {
+      throw new Error('Event not found');
+    }
+    const existing = this.events[idx]!;
+    const updated: EventEntity = {
+      ...existing,
+      ...data,
+      updatedAt: new Date(),
+    };
+    this.events[idx] = updated;
+    return updated;
+  }
+
+  async delete(id: string): Promise<void> {
+    this.events = this.events.filter((e) => e.id !== id);
   }
 }
 
