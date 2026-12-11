@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { ConflictError, NotFoundError } from '../../src/domain/errors.js';
 import type {
+  BookingRepository,
   CreateEventInput,
   CreateUserInput,
   EventRepository,
@@ -11,7 +13,12 @@ import type {
   UpdateEventData,
   UserRepository,
 } from '../../src/domain/ports.js';
-import type { EventEntity, UserEntity } from '../../src/domain/types.js';
+import type {
+  BookingEntity,
+  BookingWithEvent,
+  EventEntity,
+  UserEntity,
+} from '../../src/domain/types.js';
 
 export class FakeUserRepository implements UserRepository {
   public users: UserEntity[] = [];
@@ -137,6 +144,89 @@ export class FakeEventRepository implements EventRepository {
       items: filtered.slice(start, start + query.limit),
       meta: { page: query.page, limit: query.limit, total, totalPages },
     };
+  }
+}
+
+export class FakeBookingRepository implements BookingRepository {
+  public bookings: BookingEntity[] = [];
+
+  constructor(private readonly eventRepo: FakeEventRepository) {}
+
+  async bookTicketsAtomic(params: {
+    userId: string;
+    eventId: string;
+    tickets: number;
+    now: Date;
+  }): Promise<BookingWithEvent> {
+    const event = await this.eventRepo.findById(params.eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    if (event.startsAt.getTime() <= params.now.getTime()) {
+      throw new ConflictError('Cannot book tickets for an event that has already started');
+    }
+    if (event.seatsAvailable < params.tickets) {
+      throw new ConflictError('Not enough seats available');
+    }
+
+    event.seatsAvailable -= params.tickets;
+    const booking: BookingEntity = {
+      id: randomUUID(),
+      userId: params.userId,
+      eventId: params.eventId,
+      tickets: params.tickets,
+      totalPriceCents: event.ticketPriceCents * params.tickets,
+      bookedAt: new Date(params.now.getTime()),
+      status: 'confirmed',
+      cancelledAt: null,
+    };
+    this.bookings.push(booking);
+
+    return {
+      ...booking,
+      event: {
+        id: event.id,
+        code: event.code,
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        startsAt: event.startsAt,
+        ticketPriceCents: event.ticketPriceCents,
+        seatsAvailable: event.seatsAvailable,
+      },
+    };
+  }
+
+  async addSeatsAtomic(eventId: string, seats: number): Promise<EventEntity> {
+    const event = await this.eventRepo.findById(eventId);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    event.seatsAvailable += seats;
+    event.totalSeats += seats;
+    return { ...event };
+  }
+
+  async findByUserId(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookings
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime())
+      .map((b) => {
+        const event = this.eventRepo.events.find((e) => e.id === b.eventId)!;
+        return {
+          ...b,
+          event: {
+            id: event.id,
+            code: event.code,
+            name: event.name,
+            venue: event.venue,
+            category: event.category,
+            startsAt: event.startsAt,
+            ticketPriceCents: event.ticketPriceCents,
+            seatsAvailable: event.seatsAvailable,
+          },
+        };
+      });
   }
 }
 
