@@ -51,6 +51,18 @@ const searchQuerySchema = paginationSchema.extend({
   priceMax: z.coerce.number().int().min(0).optional(),
 });
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Expands date-only upper bounds (YYYY-MM-DD) to end-of-day UTC while keeping full ISO timestamps exact.
+ */
+function parseQueryDate(raw: string, endOfDay: boolean): Date {
+  if (endOfDay && DATE_ONLY_PATTERN.test(raw)) {
+    return new Date(`${raw}T23:59:59.999Z`);
+  }
+  return new Date(raw);
+}
+
 function getParamId(req: Request): string {
   const id = req.params.id;
   if (!id || typeof id !== 'string') {
@@ -73,8 +85,8 @@ export class EventController {
     const result = await this.eventService.searchUpcoming({
       q: query.q,
       category: query.category,
-      dateFrom: query.dateFrom ? new Date(query.dateFrom) : undefined,
-      dateTo: query.dateTo ? new Date(query.dateTo) : undefined,
+      dateFrom: query.dateFrom ? parseQueryDate(query.dateFrom, false) : undefined,
+      dateTo: query.dateTo ? parseQueryDate(query.dateTo, true) : undefined,
       priceMin: query.priceMin,
       priceMax: query.priceMax,
       page: query.page,

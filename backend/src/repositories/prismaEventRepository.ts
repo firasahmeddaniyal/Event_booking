@@ -122,37 +122,7 @@ export class PrismaEventRepository implements EventRepository {
   }
 
   async searchUpcoming(query: EventSearchQuery): Promise<PaginatedResult<EventEntity>> {
-    const conditions: Prisma.EventWhereInput[] = [{ startsAt: { gt: query.now } }];
-
-    if (query.q) {
-      conditions.push({
-        OR: [{ name: { contains: query.q } }, { venue: { contains: query.q } }],
-      });
-    }
-
-    if (query.category) {
-      conditions.push({ category: query.category });
-    }
-
-    if (query.dateFrom || query.dateTo) {
-      conditions.push({
-        startsAt: {
-          ...(query.dateFrom ? { gte: query.dateFrom } : {}),
-          ...(query.dateTo ? { lte: query.dateTo } : {}),
-        },
-      });
-    }
-
-    if (query.priceMin !== undefined || query.priceMax !== undefined) {
-      conditions.push({
-        ticketPriceCents: {
-          ...(query.priceMin !== undefined ? { gte: query.priceMin } : {}),
-          ...(query.priceMax !== undefined ? { lte: query.priceMax } : {}),
-        },
-      });
-    }
-
-    const where: Prisma.EventWhereInput = { AND: conditions };
+    const where = buildUpcomingWhere(query);
     const skip = (query.page - 1) * query.limit;
 
     const [records, total] = await Promise.all([
@@ -175,4 +145,38 @@ export class PrismaEventRepository implements EventRepository {
       },
     };
   }
+}
+
+function buildUpcomingWhere(query: EventSearchQuery): Prisma.EventWhereInput {
+  const conditions: Prisma.EventWhereInput[] = [{ startsAt: { gt: query.now } }];
+
+  if (query.q) {
+    conditions.push({
+      OR: [{ name: { contains: query.q } }, { venue: { contains: query.q } }],
+    });
+  }
+
+  if (query.category) {
+    conditions.push({ category: query.category });
+  }
+
+  if (query.dateFrom || query.dateTo) {
+    conditions.push({
+      startsAt: {
+        ...(query.dateFrom ? { gte: query.dateFrom } : {}),
+        ...(query.dateTo ? { lte: query.dateTo } : {}),
+      },
+    });
+  }
+
+  if (query.priceMin !== undefined || query.priceMax !== undefined) {
+    conditions.push({
+      ticketPriceCents: {
+        ...(query.priceMin !== undefined ? { gte: query.priceMin } : {}),
+        ...(query.priceMax !== undefined ? { lte: query.priceMax } : {}),
+      },
+    });
+  }
+
+  return { AND: conditions };
 }
