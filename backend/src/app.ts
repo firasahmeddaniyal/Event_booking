@@ -8,12 +8,16 @@ import { SystemClock } from './domain/clock.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createPrismaClient } from './repositories/prismaClient.js';
 import { PrismaUserRepository } from './repositories/prismaUserRepository.js';
+import { PrismaEventRepository } from './repositories/prismaEventRepository.js';
 import { AuthService } from './services/authService.js';
+import { EventService } from './services/eventService.js';
 import { BcryptPasswordHasher, JwtTokenService } from './services/crypto.js';
 import { AuthController } from './controllers/authController.js';
+import { EventController } from './controllers/eventController.js';
 import { createRequireAuth } from './middleware/authMiddleware.js';
 import { createAuthRateLimiter } from './middleware/rateLimiter.js';
 import { createAuthRouter } from './routes/authRoutes.js';
+import { createEventRouter } from './routes/eventRoutes.js';
 
 export interface AppDependencies {
   env?: EnvConfig;
@@ -28,18 +32,23 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies = {}): express.Express {
   const env = deps.env ?? loadEnv();
   const prisma = deps.prisma ?? createPrismaClient(env.DATABASE_URL);
-  const _clock = deps.clock ?? new SystemClock();
+  const clock = deps.clock ?? new SystemClock();
 
   const userRepo = new PrismaUserRepository(prisma);
+  const eventRepo = new PrismaEventRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher();
   const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
+
   const authService = new AuthService(userRepo, passwordHasher, tokenService);
+  const eventService = new EventService(eventRepo, clock);
 
   const requireAuth = createRequireAuth(tokenService);
   const authRateLimiter = createAuthRateLimiter(
     deps.authRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 30),
   );
+
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
 
   const app = express();
 
@@ -57,6 +66,7 @@ export function createApp(deps: AppDependencies = {}): express.Express {
   });
 
   app.use('/api/auth', createAuthRouter(authController, requireAuth, authRateLimiter));
+  app.use('/api/events', createEventRouter(eventController, requireAuth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

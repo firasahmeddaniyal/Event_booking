@@ -1,4 +1,4 @@
-import type { Role, UserEntity } from './types.js';
+import type { EventCategory, EventEntity, Role, UserEntity } from './types.js';
 
 export interface CreateUserInput {
   email: string;
@@ -11,6 +11,37 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserEntity | null>;
   findById(id: string): Promise<UserEntity | null>;
   create(data: CreateUserInput): Promise<UserEntity>;
+}
+
+export interface CreateEventInput {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: Date;
+  ticketPriceCents: number;
+  seatsAvailable: number;
+}
+
+export interface UpdateEventData {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  startsAt?: Date;
+  ticketPriceCents?: number;
+  totalSeats?: number;
+  seatsAvailable?: number;
+}
+
+export interface EventRepository {
+  findById(id: string): Promise<EventEntity | null>;
+  findByCode(code: string): Promise<EventEntity | null>;
+  create(data: CreateEventInput): Promise<EventEntity>;
+  getConfirmedSoldSeats(eventId: string): Promise<number>;
+  countConfirmedBookings(eventId: string): Promise<number>;
+  update(id: string, data: UpdateEventData): Promise<EventEntity>;
+  delete(id: string): Promise<void>;
 }
 
 export interface PasswordHasher {
