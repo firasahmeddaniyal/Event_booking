@@ -89,6 +89,10 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
+  /**
+   * Atomically verifies zero confirmed bookings remain before cleaning up historical
+   * cancelled bookings and deleting the event record.
+   */
   async delete(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const existing = await tx.event.findUnique({ where: { id } });

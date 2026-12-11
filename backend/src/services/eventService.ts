@@ -14,10 +14,17 @@ export interface UpdateEventInput {
   seatsAvailable?: number;
 }
 
+/**
+ * Normalizes event codes by trimming whitespace and uppercasing so case variants collide.
+ */
 export function normalizeEventCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
+/**
+ * Manages administrative event lifecycle rules including unique normalized codes,
+ * future-date enforcement, capacity floor protection, and safe deletion.
+ */
 export class EventService {
   constructor(
     private readonly eventRepo: EventRepository,
@@ -30,14 +37,8 @@ export class EventService {
       throw new ValidationError('Event code cannot be blank');
     }
 
-    if (input.startsAt.getTime() <= this.clock.now().getTime()) {
-      throw new ValidationError('Event start time must be in the future');
-    }
-
-    const existing = await this.eventRepo.findByCode(code);
-    if (existing) {
-      throw new ConflictError(`Event code "${code}" already exists`);
-    }
+    this.assertFutureStart(input.startsAt);
+    await this.assertUniqueCode(code);
 
     return this.eventRepo.create({
       code,
@@ -64,10 +65,7 @@ export class EventService {
         throw new ValidationError('Event code cannot be blank');
       }
       if (normalizedCode !== existing.code) {
-        const collision = await this.eventRepo.findByCode(normalizedCode);
-        if (collision && collision.id !== id) {
-          throw new ConflictError(`Event code "${normalizedCode}" already exists`);
-        }
+        await this.assertUniqueCode(normalizedCode, id);
       }
       updateData.code = normalizedCode;
     }
@@ -82,30 +80,14 @@ export class EventService {
       updateData.category = input.category;
     }
     if (input.startsAt !== undefined) {
-      if (input.startsAt.getTime() <= this.clock.now().getTime()) {
-        throw new ValidationError('Event start time must be in the future');
-      }
+      this.assertFutureStart(input.startsAt);
       updateData.startsAt = input.startsAt;
     }
     if (input.ticketPriceCents !== undefined) {
       updateData.ticketPriceCents = input.ticketPriceCents;
     }
 
-    if (input.totalSeats !== undefined || input.seatsAvailable !== undefined) {
-      const soldSeats = await this.eventRepo.getConfirmedSoldSeats(id);
-      if (input.totalSeats !== undefined) {
-        if (input.totalSeats < soldSeats) {
-          throw new ConflictError(
-            `Cannot lower total capacity (${input.totalSeats}) below seats already sold (${soldSeats})`,
-          );
-        }
-        updateData.totalSeats = input.totalSeats;
-        updateData.seatsAvailable = input.totalSeats - soldSeats;
-      } else if (input.seatsAvailable !== undefined) {
-        updateData.seatsAvailable = input.seatsAvailable;
-        updateData.totalSeats = soldSeats + input.seatsAvailable;
-      }
-    }
+    Object.assign(updateData, await this.resolveCapacityUpdate(id, input));
 
     return this.eventRepo.update(id, updateData);
   }
@@ -122,5 +104,49 @@ export class EventService {
     }
 
     await this.eventRepo.delete(id);
+  }
+
+  private assertFutureStart(startsAt: Date): void {
+    if (startsAt.getTime() <= this.clock.now().getTime()) {
+      throw new ValidationError('Event start time must be in the future');
+    }
+  }
+
+  private async assertUniqueCode(normalizedCode: string, excludeEventId?: string): Promise<void> {
+    const collision = await this.eventRepo.findByCode(normalizedCode);
+    if (collision && collision.id !== excludeEventId) {
+      throw new ConflictError(`Event code "${normalizedCode}" already exists`);
+    }
+  }
+
+  /**
+   * Ensures total capacity is never reduced below seats already committed to confirmed bookings.
+   */
+  private async resolveCapacityUpdate(
+    eventId: string,
+    input: UpdateEventInput,
+  ): Promise<Pick<UpdateEventData, 'totalSeats' | 'seatsAvailable'>> {
+    if (input.totalSeats === undefined && input.seatsAvailable === undefined) {
+      return {};
+    }
+
+    const soldSeats = await this.eventRepo.getConfirmedSoldSeats(eventId);
+
+    if (input.totalSeats !== undefined) {
+      if (input.totalSeats < soldSeats) {
+        throw new ConflictError(
+          `Cannot lower total capacity (${input.totalSeats}) below seats already sold (${soldSeats})`,
+        );
+      }
+      return {
+        totalSeats: input.totalSeats,
+        seatsAvailable: input.totalSeats - soldSeats,
+      };
+    }
+
+    return {
+      seatsAvailable: input.seatsAvailable,
+      totalSeats: soldSeats + (input.seatsAvailable ?? 0),
+    };
   }
 }
