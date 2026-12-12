@@ -74,7 +74,7 @@ export function FilterPopover({ filters, maxPriceCapCents, onApply, onReset }: F
         <div
           role="dialog"
           aria-label="Filter events by date and price"
-          className="glass-surface absolute right-0 z-30 mt-2 w-80 rounded-card border border-border bg-surface p-5 shadow-sheet"
+          className="glass-surface absolute left-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-5 shadow-sheet sm:left-auto sm:right-0"
         >
           <div className="space-y-4">
             <div>

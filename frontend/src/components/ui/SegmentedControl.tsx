@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-surface-subtle/80 p-1 ${className}`}
+      className={`inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-surface-subtle/80 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {options.map((option) => {
         const isActive = option.value === value;
@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(option.value)}
-            className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+            className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
               isActive ? 'text-ink' : 'text-ink-secondary hover:text-ink'
             }`}
           >

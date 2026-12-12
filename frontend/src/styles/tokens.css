@@ -5,8 +5,8 @@
   --color-surface-elevated: rgba(255, 255, 255, 0.82);
   --color-surface-subtle: #ebebf0;
   --color-ink: #1d1d1f;
-  --color-ink-secondary: #6e6e73;
-  --color-ink-tertiary: #86868b;
+  --color-ink-secondary: #515154;
+  --color-ink-tertiary: #68686d;
   --color-border: rgba(0, 0, 0, 0.08);
 
   --color-accent: #0071e3;
@@ -37,9 +37,9 @@
   --color-ink-tertiary: #8e8e93;
   --color-border: rgba(255, 255, 255, 0.12);
 
-  --color-accent: #0a84ff;
-  --color-accent-hover: #409cff;
-  --color-accent-soft: rgba(10, 132, 255, 0.18);
+  --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-accent-soft: rgba(0, 113, 227, 0.18);
 
   --color-success: #30d158;
   --color-warning: #ff9f0a;

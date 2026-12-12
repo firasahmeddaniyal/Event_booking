@@ -153,104 +153,182 @@ export function AdminPage() {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle/50 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                  <th className="px-5 py-3.5">Event</th>
-                  <th className="px-4 py-3.5">Category</th>
-                  <th className="px-4 py-3.5">Starts At</th>
-                  <th className="px-4 py-3.5">Price</th>
-                  <th className="px-4 py-3.5">Seats</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {events.map((ev) => (
-                  <tr key={ev.id} className="transition hover:bg-surface-subtle/30">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2.5">
-                        <span className="rounded-md bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
-                          {ev.code}
-                        </span>
-                        <div>
-                          <p className="font-semibold text-ink">{ev.name}</p>
-                          <p className="text-xs text-ink-secondary">{ev.venue}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-xs font-medium text-ink-secondary">
-                      {CATEGORY_LABELS[ev.category] ?? ev.category}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-secondary">
-                      {formatEventDateTime(ev.startsAt)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 font-medium tabular-nums text-ink">
-                      {formatCents(ev.ticketPriceCents)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 tabular-nums">
-                      <span
-                        className={`font-semibold ${
-                          ev.seatsAvailable === 0
-                            ? 'text-danger'
-                            : ev.seatsAvailable <= 5
-                              ? 'text-warning'
-                              : 'text-ink'
-                        }`}
-                      >
-                        {ev.seatsAvailable}
-                      </span>
-                      <span className="text-xs text-ink-tertiary"> / {ev.totalSeats}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Add seats to ${ev.name}`}
-                          onClick={() => {
-                            setAddSeatsError(null);
-                            setAddSeatsTarget(ev);
-                          }}
-                        >
-                          <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          Seats
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Edit ${ev.name}`}
-                          onClick={() => {
-                            setEditingEvent(ev);
-                            setFormError(null);
-                            setFormOpen(true);
-                          }}
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Delete ${ev.name}`}
-                          className="text-danger hover:bg-danger/10 hover:text-danger"
-                          onClick={() => {
-                            setDeleteError(null);
-                            setDeleteTarget(ev);
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Delete
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <div className="space-y-3 md:hidden">
+            {events.map((ev) => (
+              <article
+                key={ev.id}
+                className="rounded-card border border-border bg-surface p-4 shadow-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="rounded-md bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+                      {ev.code}
+                    </span>
+                    <h2 className="mt-1.5 font-semibold text-ink">{ev.name}</h2>
+                    <p className="text-xs text-ink-secondary">{ev.venue}</p>
+                  </div>
+                  <span className="font-semibold tabular-nums text-ink">
+                    {formatCents(ev.ticketPriceCents)}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between text-xs text-ink-secondary">
+                  <span>{formatEventDateTime(ev.startsAt)}</span>
+                  <span className="tabular-nums">
+                    <strong
+                      className={
+                        ev.seatsAvailable === 0
+                          ? 'text-danger'
+                          : ev.seatsAvailable <= 5
+                            ? 'text-warning'
+                            : 'text-ink'
+                      }
+                    >
+                      {ev.seatsAvailable}
+                    </strong>{' '}
+                    / {ev.totalSeats} seats
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setAddSeatsError(null);
+                      setAddSeatsTarget(ev);
+                    }}
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Seats
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setEditingEvent(ev);
+                      setFormError(null);
+                      setFormOpen(true);
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-danger hover:bg-danger/10 hover:text-danger"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteTarget(ev);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Delete
+                  </Button>
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
+
+          <div className="hidden overflow-hidden rounded-card border border-border bg-surface shadow-card md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-surface-subtle/50 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                    <th className="px-5 py-3.5">Event</th>
+                    <th className="px-4 py-3.5">Category</th>
+                    <th className="px-4 py-3.5">Starts At</th>
+                    <th className="px-4 py-3.5">Price</th>
+                    <th className="px-4 py-3.5">Seats</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {events.map((ev) => (
+                    <tr key={ev.id} className="transition hover:bg-surface-subtle/30">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2.5">
+                          <span className="shrink-0 whitespace-nowrap rounded-md bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+                            {ev.code}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-ink">{ev.name}</p>
+                            <p className="text-xs text-ink-secondary">{ev.venue}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 text-xs font-medium text-ink-secondary">
+                        {CATEGORY_LABELS[ev.category] ?? ev.category}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-secondary">
+                        {formatEventDateTime(ev.startsAt)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 font-medium tabular-nums text-ink">
+                        {formatCents(ev.ticketPriceCents)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 tabular-nums">
+                        <span
+                          className={`font-semibold ${
+                            ev.seatsAvailable === 0
+                              ? 'text-danger'
+                              : ev.seatsAvailable <= 5
+                                ? 'text-warning'
+                                : 'text-ink'
+                          }`}
+                        >
+                          {ev.seatsAvailable}
+                        </span>
+                        <span className="text-xs text-ink-tertiary"> / {ev.totalSeats}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Add seats to ${ev.name}`}
+                            onClick={() => {
+                              setAddSeatsError(null);
+                              setAddSeatsTarget(ev);
+                            }}
+                          >
+                            <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            Seats
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Edit ${ev.name}`}
+                            onClick={() => {
+                              setEditingEvent(ev);
+                              setFormError(null);
+                              setFormOpen(true);
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${ev.name}`}
+                            className="text-danger hover:bg-danger/10 hover:text-danger"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(ev);
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       <EventFormSheet

@@ -121,7 +121,8 @@ describe('DiscoverPage, AuthPage, and AdminPage flows', () => {
 
     renderInAppShell(<AdminPage />);
 
-    expect(await screen.findByText('Midnight Philharmonic Gala')).toBeInTheDocument();
+    const matches = await screen.findAllByText('Midnight Philharmonic Gala');
+    expect(matches.length).toBeGreaterThanOrEqual(1);
     await user.click(screen.getByRole('button', { name: /New Event/i }));
 
     await user.type(screen.getByLabelText(/Event Code/i), 'symph-26');

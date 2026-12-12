@@ -28,17 +28,36 @@ export function BookingsPage() {
 
   const cancelMutation = useMutation({
     mutationFn: (bookingId: string) => apiClient.cancelBooking(bookingId),
-    onSuccess: async (res) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['bookings', 'me'] }),
-        queryClient.invalidateQueries({ queryKey: ['events'] }),
-      ]);
+    onMutate: async (bookingId) => {
+      await queryClient.cancelQueries({ queryKey: ['bookings', 'me'] });
+      const previous = queryClient.getQueryData<{ bookings: BookingDto[] }>(['bookings', 'me']);
+      if (previous) {
+        queryClient.setQueryData<{ bookings: BookingDto[] }>(['bookings', 'me'], {
+          bookings: previous.bookings.map((b) =>
+            b.id === bookingId
+              ? { ...b, status: 'cancelled', cancelledAt: new Date().toISOString() }
+              : b,
+          ),
+        });
+      }
+      return { previous };
+    },
+    onSuccess: (res) => {
       showToast(`Cancelled reservation for ${res.booking.event.name}`, 'success');
       setTargetBooking(null);
       setCancelError(null);
     },
-    onError: (err) => {
+    onError: (err, _bookingId, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['bookings', 'me'], context.previous);
+      }
       setCancelError(err instanceof ApiError ? err.message : 'Unable to cancel booking');
+    },
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['bookings', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['events'] }),
+      ]);
     },
   });
 

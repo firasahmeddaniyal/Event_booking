@@ -26,10 +26,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback(
     (message: string, variant: ToastVariant = 'info') => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-2), { id, message, variant }]);
+      setToasts([{ id, message, variant }]);
       window.setTimeout(() => {
         dismiss(id);
-      }, 4200);
+      }, 3200);
     },
     [dismiss],
   );
@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed bottom-6 right-6 z-50 flex max-w-sm flex-col gap-2.5 sm:bottom-8 sm:right-8"
+        className="pointer-events-none fixed bottom-4 left-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-8 sm:left-auto sm:right-8 sm:max-w-sm"
       >
         <AnimatePresence>
           {toasts.map((toast) => (
