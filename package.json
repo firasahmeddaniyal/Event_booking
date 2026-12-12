@@ -16,10 +16,12 @@
     "format": "npx prettier --write \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,tsx,css}\"",
     "format:check": "npx prettier --check \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,tsx,css}\"",
     "db:migrate": "npm --prefix backend run db:migrate",
-    "db:seed": "npm --prefix backend run db:seed"
+    "db:seed": "npm --prefix backend run db:seed",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.5.3"
   }
 }
