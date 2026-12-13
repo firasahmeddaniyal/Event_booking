@@ -76,13 +76,6 @@ export function AuthPage() {
     }
   };
 
-  const fillDemo = (email: string, password: string) => {
-    setMode('login');
-    setServerError(null);
-    loginForm.setValue('email', email, { shouldValidate: true });
-    loginForm.setValue('password', password, { shouldValidate: true });
-  };
-
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-canvas px-4 py-12">
       <div
@@ -206,28 +199,6 @@ export function AuthPage() {
             >
               {loginForm.formState.isSubmitting ? 'Signing in...' : 'Sign In'}
             </Button>
-
-            <div className="rounded-control border border-border bg-surface-subtle/60 p-3 text-center">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-ink-tertiary">
-                Quick Demo Access
-              </p>
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemo('demo@eventpass.dev', 'Demo1234!')}
-                  className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-                >
-                  Fill Demo Guest
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('admin@eventpass.dev', 'AdminPassword123!')}
-                  className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-accent transition hover:bg-accent-soft"
-                >
-                  Fill Demo Admin
-                </button>
-              </div>
-            </div>
           </form>
         ) : (
           <form

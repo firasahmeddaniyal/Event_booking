@@ -44,8 +44,9 @@ async function main() {
     await assertNoHorizontalOverflow(page, 'auth-desktop');
     await page.screenshot({ path: path.join(OUT_DIR, '01-auth-light.png'), fullPage: false });
 
-    // 2. Sign in as Demo Guest via quick filler
-    await page.getByRole('button', { name: 'Fill Demo Guest' }).click();
+    // 2. Sign in as Demo Guest
+    await page.getByLabel(/^Email$/i).fill('demo@eventpass.dev');
+    await page.getByLabel(/^Password$/i).fill('Demo1234!');
     await page.getByRole('button', { name: 'Sign In' }).click();
     await page.getByRole('heading', { name: /Unforgettable moments/i }).waitFor();
     await page.getByText('Midnight Philharmonic Gala').waitFor();
@@ -100,7 +101,8 @@ async function main() {
     // 6. Sign out and sign in as Admin -> capture Admin Console
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('heading', { name: /Sign in to EventPass/i }).waitFor();
-    await page.getByRole('button', { name: 'Fill Demo Admin' }).click();
+    await page.getByLabel(/^Email$/i).fill('admin@eventpass.dev');
+    await page.getByLabel(/^Password$/i).fill('AdminPassword123!');
     await page.getByRole('button', { name: 'Sign In' }).click();
     await page.getByRole('link', { name: 'Admin' }).click();
     await page.getByRole('heading', { name: 'Event Console' }).waitFor();
