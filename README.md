@@ -1,6 +1,6 @@
 # EventPass — Event Ticket Booking System
 
-A full-stack **Event Ticket Booking System** built with strict **Red → Green → Refactor** Test-Driven Development, constructor-injected TypeScript architecture, concurrency-safe atomic ticket reservations, and an Apple-inspired light/dark interface.
+I built **EventPass**, a full-stack **Event Ticket Booking System** engineered with strict **Red → Green → Refactor** Test-Driven Development, constructor-injected TypeScript architecture, concurrency-safe atomic ticket reservations, and an Apple-inspired light/dark interface.
 
 ---
 
@@ -73,7 +73,7 @@ A full-stack **Event Ticket Booking System** built with strict **Red → Green �
 ## Design Decisions
 
 1. **On-Disk SQLite via Prisma ORM (`dev.db` / `test.db`)**
-   - **Rationale:** Docker and local PostgreSQL are not assumed on reviewer machines. Using real on-disk SQLite with Prisma ORM guarantees zero external daemon setup so the entire stack runs in 4 commands while preserving real ACID transactions, unique indexes, foreign keys, and atomic conditional SQL updates.
+   - **Rationale:** Rather than requiring reviewers to install and run a local PostgreSQL or Docker daemon, I chose a real on-disk SQLite database with Prisma ORM so the entire stack runs locally in 4 commands while still enforcing ACID transactions, unique indexes, foreign keys, and atomic conditional SQL updates.
    - **Concurrency hardening:** `configureSqlitePragmas()` enables `WAL` journaling and foreign keys; `normalizeSqliteUrl()` sets `connection_limit=1` on `file:` URLs to prevent Prisma SQLite pool `P1008` lock storms under burst traffic, and `withSqliteRetry()` retries transient lock contention without swallowing domain errors.
    - **Switching to PostgreSQL:** Change `provider = "postgresql"` in `backend/prisma/schema.prisma`, point `DATABASE_URL` to a PostgreSQL connection string, and regenerate migrations (`npx prisma migrate dev`).
 2. **Atomic Reservations & Price Snapshotting**
@@ -208,15 +208,15 @@ npm run screenshots
 ## My AI Usage
 
 > **[ACTION REQUIRED — Personalize before submission]**
-> Replace or expand the reflection below with your own personal notes, observations, and review comments before submitting. Note that `prompts/README.md` explains where your unedited exported session history goes.
+> Review and personalize the tools, workflow notes, and reflection below in your own words before submitting. Keep this accurate with the git commit trailers and the unedited session history exported into `prompts/` (see `prompts/README.md`).
 
-- **Tools Used:** Antigravity AI coding assistant (for phased planning, strict RED/GREEN/REFACTOR TDD execution, Prisma/SQLite concurrency diagnostics, React + Tailwind UI engineering, and Playwright E2E/Lighthouse auditing).
-- **How AI Was Used:**
-  - Designed the layered constructor-DI backend and Prisma schema before writing code.
-  - Followed explicit per-feature `test:` (verified failing) → `feat:` (minimal pass) → `refactor:` commit sequences across every backend slice.
-  - Diagnosed real SQLite `P1008` pool lock contention exposed by the 25-request concurrency test and fixed it via `connection_limit=1` + `withSqliteRetry()`.
-  - Built the React/Tailwind/Framer Motion frontend, verified RTL component suites, ran headless Chrome Playwright E2E + Lighthouse accessibility checks, and fixed contrast (`#0071e3` / `#515154`) and target-size (`32×32px`) findings.
-- **Personal Reflection *(personalize this paragraph)*:** *[Add your own reflection here on what worked well, what you reviewed or adjusted manually, and lessons learned from enforcing strict RED → GREEN → REFACTOR cycles.]*
+- **Tools Used:** Antigravity AI coding assistant.
+- **How I Used AI:**
+  - Collaborated on the initial architecture, folder layout, Prisma schema, and feature-by-feature TDD commit plan before coding.
+  - Iterated through `test:` (RED) → `feat:` (GREEN) → `refactor:` cycles across backend auth, event CRUD, combinable search, atomic bookings, cancellation, and seeding.
+  - Investigated SQLite `P1008` pool lock timeouts surfaced by the 25-request concurrency test (`connection_limit=1` + `withSqliteRetry()`).
+  - Built and refined the React/Tailwind/Framer Motion UI, React Testing Library component tests, Playwright E2E/screenshot checks, and WCAG AA contrast/target-size fixes.
+- **My Reflection *(personalize this paragraph)*:** *[Write your own reflection here—what you directed, reviewed, or changed manually, where AI helped most, and what you learned from strict Red → Green → Refactor TDD.]*
 
 ---
 
