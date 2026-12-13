@@ -113,13 +113,6 @@ npm --prefix backend run db:migrate && npm --prefix backend run db:seed
 npm run dev
 ```
 
-### Seeded Demo Accounts
-
-| Role  | Email                 | Password            |
-| ----- | --------------------- | ------------------- |
-| USER  | `demo@eventpass.dev`  | `Demo1234!`         |
-| ADMIN | `admin@eventpass.dev` | `AdminPassword123!` |
-
 ### Optional: Run with Docker Compose
 
 ```bash
@@ -204,11 +197,6 @@ npm run screenshots
 | ![Tablet 768px](docs/screenshots/07-discover-tablet-768.png) | ![Mobile 375px](docs/screenshots/08-discover-mobile-375.png) |
 
 ---
-
-## My AI Usage
-
-> **[ACTION REQUIRED — Personalize before submission]**
-> Review and personalize the tools, workflow notes, and reflection below in your own words before submitting. Keep this accurate with the git commit trailers and the unedited session history exported into `prompts/` (see `prompts/README.md`).
 
 - **Tools Used:** Antigravity AI coding assistant.
 - **How I Used AI:**
@@ -310,11 +298,3 @@ All files          |   96.56 |    89.89 |     100 |   96.56 |
       Tests  12 passed (12)
    Start at  14:47:35
    Duration  6.37s (transform 572ms, setup 1.39s, collect 6.81s, tests 3.56s, environment 6.53s, prepare 945ms)
-```
-
----
-
-## Deployment Notes (Optional)
-
-- **Frontend (Vercel / Netlify):** Root directory `frontend`, build command `npm run build`, output directory `dist`, set `VITE_API_BASE_URL=https://<your-api-domain>/api`, and configure SPA rewrite `/* -> /index.html`.
-- **Backend (Render / Railway):** Root directory `backend`, build command `npm ci && npx prisma generate && npm run build`, start command `npx prisma migrate deploy && npm start`. Attach a persistent disk for SQLite or switch Prisma to managed PostgreSQL via `DATABASE_URL`, set a 32+ char `JWT_SECRET`, and configure `CORS_ORIGIN` to the deployed frontend URL.
